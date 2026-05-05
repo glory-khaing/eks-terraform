@@ -1,2 +1,5 @@
 # eks-terraform
-Creating AWS EKS Cluster with Terraform
+
+Design and Implementation of a Highly Scalable and Resilient EKS-Based Platform on AWS
+
+![Architecture](images/eks-archi.drawio.png)
