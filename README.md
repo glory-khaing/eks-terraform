@@ -19,14 +19,15 @@ Design and Implementation of a Highly Scalable and Resilient EKS-Based Platform 
 
 ## Pre-requisites
 
-Need AWS Configure on your local machine 
-S3 Bucket required to store state file .
+Need AWS Configure on your local machine  
+S3 Bucket required to store state file.
 
-## Terraform Command 
+## Terraform Command
 
-terraform init
-terraform validate
-terraform plan
+terraform init  
+terraform validate  
+terraform plan  
 terraform apply --auto-approve
+
 
 
