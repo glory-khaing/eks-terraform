@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hmk-eks-dev-config
+  namespace: hmk-eks-dev
+data:
+  config-template.yaml: |
+    app:
+      secret_key: "APP_SECRET_KEY_PLACEHOLDER"
+      token_expire_minutes: 480
+
+    cloudflare:
+      zone_id: "****************"
+      account_id: "***************"
+      base_url: "**************"
+
+    teams_webhook:
+      url: "TEAMS_WEBHOOK_URL_PLACEHOLDER"
+
+    monitoring:
+      enabled: true
+      interval_seconds: 300
+      active_reminder_enabled: true
+      active_reminder_interval_seconds: 600
+
+    admin:
+      default_username: "admin"
+      default_password: "ADMIN_PASSWORD_PLACEHOLDER"
+      default_cf_api_key: "CF_API_TOKEN_PLACEHOLDER"
+
+    default_rules:
+      - rule_id: "******************"
+        rule_name: "nonprod-url"

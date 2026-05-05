@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hmk-eks-dev
+  namespace: hmk-eks-dev
+  labels:
+    app: hmk-eks-dev
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: hmk-eks-dev
+  template:
+    metadata:
+      labels:
+        app: hmk-eks-dev
+    spec:
+        topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: hmk-eks-dev
+        affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: hmk-eks-dev
+                topologyKey: kubernetes.io/hostname
+    initContainers:
+        - name: config-renderer
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              cp /config-template/config-template.yaml /app-config/config.yaml
+              sed -i "s|APP_SECRET_KEY_PLACEHOLDER|$APP_SECRET_KEY|g" /app-config/config.yaml
+              sed -i "s|TEAMS_WEBHOOK_URL_PLACEHOLDER|$TEAMS_WEBHOOK_URL|g" /app-config/config.yaml
+              sed -i "s|ADMIN_PASSWORD_PLACEHOLDER|$ADMIN_PASSWORD|g" /app-config/config.yaml
+              sed -i "s|CF_API_TOKEN_PLACEHOLDER|$CF_API_TOKEN|g" /app-config/config.yaml
+          env:
+            - name: APP_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hmk-eks-dev-secret
+                  key: app-secret-key
+            - name: TEAMS_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hmk-eks-dev-secret
+                  key: teams-webhook-url
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hmk-eks-dev-secret
+                  key: admin-password
+            - name: CF_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hmk-eks-dev-secret
+                  key: cf-api-token
+          volumeMounts:
+            - name: config-template
+              mountPath: /config-template
+            - name: app-config
+              mountPath: /app-config
+    containers:
+        - name: hmk-eks-dev
+          image: xxxxxxxx.ecr.ap-southeast-1.amazonaws.com/hmk-eks-dev:v1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: CONFIG_FILE
+              value: /app/config/config.yaml
+            - name: DB_PATH
+              value: /app/data/portal.db
+            - name: LOG_DIR
+              value: /app/data/logs
+          volumeMounts:
+            - name: app-config
+              mountPath: /app/config
+            - name: data
+              mountPath: /app/data
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 100m
+            limits:
+              memory: 256Mi
+              cpu: 200m
+          livenessProbe:
+            httpGet:
+              path: /docs
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /docs
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+    volumes:
+        - name: config-template
+          configMap:
+            name: hmk-eks-dev-config
+        - name: app-config
+          emptyDir: {}
+        - name: data
+          persistentVolumeClaim:
+            claimName: hmk-eks-dev-data
